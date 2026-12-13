@@ -15,6 +15,16 @@ fail() { echo "::error::$*"; collect; exit 1; }
 collect() {
   cp -R "$DATA/logs" "$T/logs" 2>/dev/null || true
   cp "$DATA/server.json" "$T/" 2>/dev/null || true
+  for f in "$DATA"/logs/*.log "$T/window.err" "$T/window.out"; do
+    [ -f "$f" ] || continue
+    echo "::group::$(basename "$f")"; tail -n 120 "$f"; echo "::endgroup::"
+  done
+}
+# Screenshots go into the job log too (base64 JPEG between markers), for reading without the artifact.
+shot() {
+  screencapture -x "$T/$1.png" || return 0
+  sips -s format jpeg -s formatOptions 60 -Z 1280 "$T/$1.png" --out "$T/$1.jpg" >/dev/null 2>&1 || return 0
+  echo "::group::screenshot $1"; echo "-----BEGIN SHOT $1-----"; base64 -i "$T/$1.jpg"; echo "-----END SHOT $1-----"; echo "::endgroup::"
 }
 api() { curl -s --max-time "${2:-30}" -H 'X-Tunebox: 1' "http://127.0.0.1:39117$1"; }
 wait_ping() {
@@ -30,16 +40,33 @@ rm -rf "$APP" "$DATA"
 ditto "$OUT/$NAME.app" "$APP"
 codesign --verify --deep --strict "$APP" || fail "signature broken after copying"
 
+echo "==> preflight: the bundled Python and its packages"
+PY="$APP/Contents/Resources/python/bin/python3"
+"$PY" -E -s -c "import objc, AppKit, WebKit, yt_dlp, starlette, uvicorn, mutagen, websockets, requests; print('imports ok')" \
+  || fail "the bundled Python cannot import the app's packages"
+echo "==> preflight: the server alone (port 39150, its own data folder)"
+"$PY" -E -s "$APP/Contents/Resources/app/main.py" --no-window --no-exit --console --port 39150 --data-dir "$T/pre-data" \
+  > "$T/pre-server.log" 2>&1 &
+PRE=$!
+ok=""
+for _ in $(seq 1 60); do
+  if curl -s --max-time 2 http://127.0.0.1:39150/api/ping | grep -q tunebox; then ok=1; break; fi
+  sleep 1
+done
+kill "$PRE" 2>/dev/null; wait "$PRE" 2>/dev/null
+if [ -z "$ok" ]; then tail -n 60 "$T/pre-server.log"; fail "main.py did not serve on its own"; fi
+echo "server alone: ok"
+
 echo "==> first start (Finder's way: open)"
 START=$(date +%s)
-open "$APP"
-wait_ping 90 || fail "the server did not answer within 90 s"
+open --stdout "$T/window.out" --stderr "$T/window.err" "$APP"
+wait_ping 90 || { shot 0-no-server; ps -axo pid,command | grep -i "enhancer\|main.py" | grep -v grep; fail "the server did not answer within 90 s"; }
 echo "server up after $(( $(date +%s) - START )) s"
 api /api/status | tee "$T/status.json"; echo
 pgrep -fl "$NAME.app/Contents/MacOS/" || fail "the window process is not running"
 pgrep -fl "Resources/app/main.py" || fail "the server process is not running"
 sleep 8
-screencapture -x "$T/1-start.png" || true
+shot 1-start
 
 echo "==> the page loaded in the window: it holds the live event stream (watchdog would stop the server otherwise)"
 sleep 30
@@ -50,7 +77,7 @@ api "/api/search?q=%EC%95%84%EC%9D%B4%EC%9C%A0" 60 | head -c 600 > "$T/search.tx
 api "/api/v/home" 60 | head -c 300; echo
 code=$(curl -s -o "$T/stream.bin" -w '%{http_code}' --max-time 60 -H 'Range: bytes=0-65535' http://127.0.0.1:39117/api/stream/dQw4w9WgXcQ)
 echo "stream: HTTP $code, $(wc -c < "$T/stream.bin") bytes, $(file -b "$T/stream.bin" | head -c 80)"
-screencapture -x "$T/2-after-api.png" || true
+shot 2-after-api
 
 echo "==> quit (⌘Q) and the server stops by itself"
 osascript -e "tell application \"$NAME\" to quit" || true
@@ -66,7 +93,7 @@ echo "==> start again: data kept, server reused or restarted"
 open "$APP"
 wait_ping 60 || fail "the second start did not answer"
 sleep 6
-screencapture -x "$T/3-second-start.png" || true
+shot 3-second-start
 osascript -e "tell application \"$NAME\" to quit" || true
 sleep 2
 collect
