@@ -75,6 +75,9 @@ jobs:
       - name: Test (start, page, API, quit)
         run: bash mac/test.sh out
 
+      - name: Test the update button (code update, full update)
+        run: bash mac/test-update.sh out "${{ steps.code.outputs.shell }}"
+
       - name: Keep the files
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,6 +88,7 @@ jobs:
             out/*.zip
             out/*.txt
             out/test
+            out/test-update/*.png
           retention-days: 14
 
   publish:

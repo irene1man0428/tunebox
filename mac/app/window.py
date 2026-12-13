@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -97,11 +99,30 @@ def server_env() -> dict:
     return env
 
 
+def _vkey(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v or ""))
+
+
+def drop_old_code_updates():
+    """A newer app (installed from a .dmg or by the update button) runs its own code, not a code update that was
+    downloaded for an older one: like the Windows installer (Common.DropCodeUpdates), remove those."""
+    hot = DATA / "code-updates"
+    try:
+        current = json.loads((hot / "current.json").read_text(encoding="utf-8"))["version"]
+        own = re.search(r'^VERSION\s*=\s*"([^"]+)"', (HERE / "tunebox" / "config.py").read_text(encoding="utf-8"), re.M)
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    if own and _vkey(str(current)) <= _vkey(own.group(1)):
+        log.info("removing code updates up to %s (this app is %s)", current, own.group(1))
+        shutil.rmtree(hot, ignore_errors=True)
+
+
 def start_server() -> subprocess.Popen:
     try:
         PORT_FILE.unlink()
     except OSError:
         pass
+    drop_old_code_updates()
     args = [str(PYTHON), "-E", "-s", str(HERE / "main.py"), "--no-window", "--port", str(DEFAULT_PORT),
             "--port-file", str(PORT_FILE)]
     log.info("starting the server: %s", " ".join(args))
@@ -130,10 +151,10 @@ LOADING = """<!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;height:100%;background:#0f0f0f;color:#aaa;font:15px -apple-system,BlinkMacSystemFont,sans-serif}
 body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px}
 .s{width:34px;height:34px;border:3px solid #333;border-top-color:#ff4d6d;border-radius:50%;animation:r .9s linear infinite}
-@keyframes r{to{transform:rotate(360deg)}} a{color:#3ea6ff}</style><body>%s</body>"""
-STARTING = LOADING % '<div class="s"></div><div>YouTube Enhancer를 시작하는 중…</div>'
-FAILED = LOADING % ('<div style="text-align:center;line-height:1.7">앱 서버를 시작하지 못했습니다.<br>'
-                    '<a href="yte://retry">다시 시도</a> · <a href="yte://logs">로그 폴더 열기</a></div>')
+@keyframes r{to{transform:rotate(360deg)}} a{color:#3ea6ff}</style><body>{BODY}</body>"""
+STARTING = LOADING.replace("{BODY}", '<div class="s"></div><div>YouTube Enhancer를 시작하는 중…</div>')
+FAILED = LOADING.replace("{BODY}", '<div style="text-align:center;line-height:1.7">앱 서버를 시작하지 못했습니다.<br>'
+                         '<a href="yte://retry">다시 시도</a> · <a href="yte://logs">로그 폴더 열기</a></div>')
 
 
 class AppDelegate(NSObject):
