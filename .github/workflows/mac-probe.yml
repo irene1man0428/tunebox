@@ -1,0 +1,24 @@
+name: mac probe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/mac-probe.yml']
+jobs:
+  probe:
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: info
+        run: |
+          sw_vers; uname -m; xcode-select -p; which clang python3 node ffmpeg || true
+          ls /Applications | head -50
+          ls "/Applications/Google Chrome.app/Contents/MacOS" || true
+      - name: python-build-standalone
+        run: |
+          curl -sSL https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['tag_name']); [print(a['name']) for a in d['assets'] if 'apple-darwin-install_only' in a['name'] and ('3.14' in a['name'] or '3.13' in a['name'])]"
+      - name: youtube reachable?
+        run: |
+          curl -sS -o /dev/null -w '%{http_code}\n' https://www.youtube.com/ || true
+          curl -sS -o /dev/null -w '%{http_code}\n' https://music.youtube.com/ || true
