@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>ko</string>
+	<key>CFBundleName</key><string>YouTube Enhancer</string>
+	<key>CFBundleDisplayName</key><string>YouTube Enhancer</string>
+	<key>CFBundleIdentifier</key><string>com.tunebox.mac</string>
+	<key>CFBundleExecutable</key><string>YouTube Enhancer</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
+	<key>CFBundleVersion</key><string>@VERSION@</string>
+	<key>LSMinimumSystemVersion</key><string>11.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+	<key>NSRequiresAquaSystemAppearance</key><false/>
+	<key>NSHumanReadableCopyright</key><string>YouTube Enhancer @VERSION@</string>
+	<key>NSLocalNetworkUsageDescription</key><string>같은 Wi-Fi에 있는 휴대폰 앱에 YouTube 계정과 재생목록을 보내려고 휴대폰을 찾습니다.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key><true/>
+	</dict>
+</dict>
+</plist>
