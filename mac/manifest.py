@@ -34,7 +34,7 @@ def notes(tag):
 - Intel Mac: `{base}-intel.dmg`
 
 dmg를 열고 YouTube Enhancer를 Applications 폴더로 끌어 놓으면 설치됩니다. Apple 개발자 서명이 없어서 처음 열 때만 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**를 눌러 주세요.
-터미널에서 `curl -fsSL https://github.com/irene1man0428/tunebox/releases/latest/download/install-mac.sh | bash` 로 설치하면 이 단계 없이 바로 열립니다.
+터미널에서 `curl -fsSL https://raw.githubusercontent.com/irene1man0428/tunebox/main/mac/install-mac.sh | bash` 로 설치하면 이 단계 없이 바로 열립니다.
 """
 
 

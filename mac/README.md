@@ -1,8 +1,9 @@
 # YouTube Enhancer for macOS
 
 The Mac app is built here, on GitHub's macOS runners, from the same code as the Windows and Android apps.
-Nothing on the PC changes: `installer/publish.ps1` publishes a release as before, and that release starts
-[`.github/workflows/mac.yml`](../.github/workflows/mac.yml), which
+Nothing on the PC changes: `installer/publish.ps1` publishes a release as before. The Mac build is **not** automatic
+(the owner's call): run [`.github/workflows/mac.yml`](../.github/workflows/mac.yml) by hand from the Actions tab
+(mac → Run workflow) with a release tag and "upload" ticked. It
 
 1. downloads the release's `latest.json` and its code zip (`tunebox/*.py` without `__init__.py`, `web/`),
 2. builds `YouTube Enhancer.app` for Apple Silicon (`macos-15`) and Intel (`macos-15-intel`) with `build.sh`,
@@ -12,7 +13,9 @@ Nothing on the PC changes: `installer/publish.ps1` publishes a release as before
    `install-mac.sh` to the release, adds `mac-arm64` / `mac-x64` to its `latest.json` (`manifest.py`) and a Mac
    section to its notes.
 
-Run it by hand from the Actions tab (mac → Run workflow) with a tag, and tick "upload" to attach the files.
+Without "upload" it only builds and tests. Mac apps take code updates from any release with the same SHELL, Mac
+files or not; a release that bumps SHELL needs this run, or Mac apps cannot update to it. `install-mac.sh`
+installs from the newest release that has Mac files.
 
 ## What is in the app
 
@@ -24,7 +27,7 @@ Run it by hand from the Actions tab (mac → Run workflow) with a tag, and tick 
 | `app/tunebox_init.py` | Copy of the shared `tunebox/__init__.py` (code-update loader); `build.sh` writes the release's SHELL into it. |
 | `Info.plist`, `icon-1024.png`, `dmg/` | Bundle metadata, icon, the note shown in the .dmg. |
 | `requirements.txt` | Packages of the bundled Python (python-build-standalone 3.14). |
-| `install-mac.sh` | `curl -fsSL https://github.com/irene1man0428/tunebox/releases/latest/download/install-mac.sh \| bash`: installs without the Gatekeeper step. |
+| `install-mac.sh` | `curl -fsSL https://raw.githubusercontent.com/irene1man0428/tunebox/main/mac/install-mac.sh \| bash`: installs without the Gatekeeper step. |
 
 Paths on the Mac: app data `~/Library/Application Support/YouTube Enhancer` (logs in `logs/`), downloads
 `~/Music/YouTube Enhancer`.

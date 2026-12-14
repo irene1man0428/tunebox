@@ -1,12 +1,12 @@
 # The Mac app (.dmg for the first install, .zip for in-app updates), for Apple Silicon and Intel Macs.
-# A release published from the PC (installer/publish.ps1) starts this by itself: it builds the app from that
-# release's code zip, tests it on GitHub's Macs, attaches the files to the release and adds them to latest.json.
-# By hand (Actions -> mac -> Run workflow): pick a release tag; "upload" attaches the result to that release.
+# Runs only by hand (the owner's call, 2026-12-14: no automatic step on each release):
+# Actions -> mac -> Run workflow, pick a release tag and tick "upload". It builds the app from that release's code zip,
+# tests it on GitHub's Macs, attaches the files to the release and adds them to latest.json.
+# Mac apps take code updates from any release with the same SHELL even without Mac files; a release that bumps
+# SHELL needs this run, or Mac apps cannot update to it.
 name: mac
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mac-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  group: mac-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
         id: code
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           mkdir -p code
@@ -97,7 +97,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.upload)
+    if: github.event_name == 'workflow_dispatch' && inputs.upload
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,7 +108,7 @@ jobs:
       - name: Attach to the release and add to latest.json
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           if [ -z "$TAG" ]; then TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name); fi
