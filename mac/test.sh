@@ -111,7 +111,7 @@ const before = st();
 document.querySelector('.mode[data-mode="$1"]').click();
 await wait(1500);
 const after = st();
-$2
+${2:-}
 return '$1: ' + before + ' -> ' + after;
 JS
 }

@@ -224,7 +224,8 @@ class AppDelegate(NSObject):
         self.port = port
         log.info("server on port %s", port)
         start = os.environ.pop("YTE_START_PATH", "")   # tests: open this page (e.g. #/v) instead of the start page
-        self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(f"http://127.0.0.1:{port}/{start}")))
+        self.app_nav = self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(
+            f"http://127.0.0.1:{port}/{start}")))
 
     # ------------------------------------------------------------------ window
     @objc.python_method
@@ -405,8 +406,8 @@ class AppDelegate(NSObject):
         handler(1)   # embedded frames of the page
 
     def webView_didFinishNavigation_(self, web, nav):
-        url = web.URL()
-        on_app = bool(self.port and url is not None and str(url.scheme() or "").startswith("http"))
+        app_nav = getattr(self, "app_nav", None)   # (not the "starting" page that this load replaced)
+        on_app = bool(nav is not None and app_nav is not None and nav.isEqual_(app_nav))
         script = os.environ.pop("YTE_TEST_JS", "") if on_app else ""   # tests: act on the app's page, once
         if script:   # the body of an async function: it may await; what it returns goes to the log
             def done(result, error):
