@@ -410,7 +410,10 @@ class AppDelegate(NSObject):
         script = os.environ.pop("YTE_TEST_JS", "") if on_app else ""   # tests: act on the app's page, once
         if script:   # the body of an async function: it may await; what it returns goes to the log
             def done(result, error):
-                log.info("test script: %s", error.localizedDescription() if error else result)
+                try:
+                    log.info("test script: %s", error.localizedDescription() if error else result)
+                except Exception:  # noqa: BLE001
+                    log.exception("test script")
             from WebKit import WKContentWorld
             web.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler_(
                 script, {}, None, WKContentWorld.pageWorld(), done)

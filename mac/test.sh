@@ -91,27 +91,26 @@ echo "stopped"
 
 echo "==> pages in the window (YouTube home, a video, Music home)"
 tour() {   # name, seconds to wait, script run on the page once it loads (as a person would click)
-  open --env "YTE_TEST_JS=$3" "$APP"
+  open --stdout "$T/tour-$1.out" --stderr "$T/tour-$1.err" --env "YTE_TEST_JS=$3" "$APP"
   wait_ping 60 || fail "no server for the page $1"
   sleep "$2"
   shot "$1"
   osascript -e "tell application \"$NAME\" to quit" || true
   for _ in $(seq 1 10); do pgrep -f "$NAME.app/Contents/MacOS/" >/dev/null || break; sleep 1; done
+  grep -h "test script" "$DATA/logs/window.log" | tail -n 1
+  [ -s "$T/tour-$1.err" ] && { echo "::group::tour $1 stderr"; tail -n 40 "$T/tour-$1.err"; echo "::endgroup::"; }
+  return 0
 }
-# click a mode on the start screen; the log (window.log, "test script:") shows the page before and after
+# click a mode on the start screen once the page is up (as a person would); the log shows the page before and after
 pick() {
   cat <<JS
-const st = () => 'start=' + document.getElementById('start').className + ' html=' + document.documentElement.className + ' hash=' + location.hash + ' ver=' + document.getElementById('start-ver').textContent;
+const st = () => 'start=' + document.getElementById('start').className + ' html=' + document.documentElement.className + ' hash=' + location.hash;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 80 && !document.getElementById('start-ver')?.textContent; i++) await wait(250);
 const before = st();
 document.querySelector('.mode[data-mode="$1"]').click();
-await new Promise((r) => setTimeout(r, 1500));
-let after = st();
-if (!document.documentElement.classList.contains('moded')) {
-  await new Promise((r) => setTimeout(r, 3000));
-  document.querySelector('.mode[data-mode="$1"]').click();
-  await new Promise((r) => setTimeout(r, 1500));
-  after += ' | again: ' + st();
-}
+await wait(1500);
+const after = st();
 $2
 return '$1: ' + before + ' -> ' + after;
 JS
