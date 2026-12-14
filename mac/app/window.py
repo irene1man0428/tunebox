@@ -126,9 +126,22 @@ def start_server() -> subprocess.Popen:
     args = [str(PYTHON), "-E", "-s", str(HERE / "main.py"), "--no-window", "--port", str(DEFAULT_PORT),
             "--port-file", str(PORT_FILE)]
     log.info("starting the server: %s", " ".join(args))
+    # What the server prints before its own log is set up (a failed start) goes to logs/server-stderr.log.
+    err = DATA / "logs" / "server-stderr.log"
+    try:
+        err.parent.mkdir(parents=True, exist_ok=True)
+        if err.exists() and err.stat().st_size > 256_000:
+            err.unlink()
+        out = open(err, "ab")  # noqa: SIM115 (the server keeps it)
+    except OSError:
+        out = subprocess.DEVNULL
     # A session of its own: the server outlives this window process (it stops by itself, see the docstring).
-    return subprocess.Popen(args, cwd=str(HERE), env=server_env(), stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        return subprocess.Popen(args, cwd=str(HERE), env=server_env(), stdin=subprocess.DEVNULL,
+                                stdout=out, stderr=out, start_new_session=True)
+    finally:
+        if out is not subprocess.DEVNULL:
+            out.close()
 
 
 def wait_for_server(proc: subprocess.Popen | None, timeout: float = 60) -> int | None:
@@ -391,7 +404,9 @@ class AppDelegate(NSObject):
         handler(1)   # embedded frames of the page
 
     def webView_didFinishNavigation_(self, web, nav):
-        script = os.environ.pop("YTE_TEST_JS", "") if self.port else ""   # tests: act on the loaded page
+        url = web.URL()
+        on_app = bool(self.port and url is not None and str(url.scheme() or "").startswith("http"))
+        script = os.environ.pop("YTE_TEST_JS", "") if on_app else ""   # tests: act on the app's page, once
         if script:
             web.evaluateJavaScript_completionHandler_(script, None)
 
