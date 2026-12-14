@@ -89,12 +89,26 @@ pgrep -fl "$NAME.app/Contents/MacOS/" && fail "the window process is still runni
 pgrep -fl "Resources/app/main.py" && fail "the server is still running 60 s after quitting"
 echo "stopped"
 
+echo "==> pages in the window (YouTube home, a video, Music home)"
+tour() {   # name, start path, seconds to wait
+  open --env "YTE_START_PATH=$2" "$APP"
+  wait_ping 60 || fail "no server for the page $1"
+  sleep "$3"
+  shot "$1"
+  osascript -e "tell application \"$NAME\" to quit" || true
+  for _ in $(seq 1 10); do pgrep -f "$NAME.app/Contents/MacOS/" >/dev/null || break; sleep 1; done
+}
+tour 4-youtube-home "#/v" 15
+tour 5-watch "#/v/watch?v=dQw4w9WgXcQ" 20
+tour 6-music-home "#/home" 15
+for _ in $(seq 1 60); do pgrep -f "Resources/app/main.py" >/dev/null || break; sleep 1; done
+
 echo "==> start again: data kept, server reused or restarted"
 open "$APP"
 wait_ping 60 || fail "the second start did not answer"
 sleep 6
 shot 3-second-start
 osascript -e "tell application \"$NAME\" to quit" || true
-sleep 2
+for _ in $(seq 1 60); do pgrep -f "Resources/app/main.py" >/dev/null || break; sleep 1; done
 collect
 echo "all good"

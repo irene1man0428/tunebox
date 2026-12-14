@@ -209,7 +209,8 @@ class AppDelegate(NSObject):
             return
         self.port = port
         log.info("server on port %s", port)
-        self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(f"http://127.0.0.1:{port}/")))
+        start = os.environ.pop("YTE_START_PATH", "")   # tests: open this page (e.g. #/v) instead of the start page
+        self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(f"http://127.0.0.1:{port}/{start}")))
 
     # ------------------------------------------------------------------ window
     @objc.python_method

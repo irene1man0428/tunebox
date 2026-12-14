@@ -55,6 +55,9 @@ rm -rf "$STAGE/tunebox/__init__.py" "$STAGE"/tunebox/__pycache__
 sed -i '' 's/^VERSION = ".*"/VERSION = "9.9.1"/' "$STAGE/tunebox/config.py"
 (cd "$STAGE" && zip -q -r "$FEED/code-9.9.1.zip" tunebox web -x '*/__pycache__/*')
 manifest 9.9.1 "$FEED/code-9.9.1.zip" "$SHELL_NO"
+# a server left from before would not know the test feed: start from nothing running
+osascript -e "tell application \"$NAME\" to quit" >/dev/null 2>&1 || true
+pkill -f "Resources/app/main.py" 2>/dev/null; sleep 2
 open --env TUNEBOX_UPDATE_URL=http://127.0.0.1:8765/latest.json "$APP"
 for _ in $(seq 1 60); do curl -s --max-time 2 http://127.0.0.1:39117/api/ping | grep -q tunebox && break; sleep 1; done
 BEFORE=$(version); echo "running $BEFORE"
