@@ -11,7 +11,7 @@ YouTube Enhancer 설치 방법 (Mac)
   그 뒤로는 그냥 열립니다. 앱 안에서 업데이트해도 다시 묻지 않습니다.
 
 터미널을 쓸 수 있다면 아래 한 줄로 설치하면 위 허용 단계 없이 바로 열립니다.
-  curl -fsSL https://github.com/irene1man0428/tunebox/releases/latest/download/install-mac.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/irene1man0428/tunebox/main/mac/install-mac.sh | bash
 
 다운로드한 음악: 사용자 폴더의 음악/YouTube Enhancer
 앱 데이터(보관함, 설정): 사용자 폴더/라이브러리/Application Support/YouTube Enhancer
