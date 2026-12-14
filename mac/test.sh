@@ -90,17 +90,18 @@ pgrep -fl "Resources/app/main.py" && fail "the server is still running 60 s afte
 echo "stopped"
 
 echo "==> pages in the window (YouTube home, a video, Music home)"
-tour() {   # name, start path, seconds to wait, mode to pick on the start screen
-  open --env "YTE_START_PATH=$2" --env "YTE_TEST_JS=document.querySelector('.mode[data-mode=\"$4\"]')?.click()" "$APP"
+tour() {   # name, seconds to wait, script run on the page once it loads (as a person would click)
+  open --env "YTE_TEST_JS=$3" "$APP"
   wait_ping 60 || fail "no server for the page $1"
-  sleep "$3"
+  sleep "$2"
   shot "$1"
   osascript -e "tell application \"$NAME\" to quit" || true
   for _ in $(seq 1 10); do pgrep -f "$NAME.app/Contents/MacOS/" >/dev/null || break; sleep 1; done
 }
-tour 4-youtube-home "#/v" 15 video
-tour 5-watch "#/v/watch?v=dQw4w9WgXcQ" 20 video
-tour 6-music-home "#/home" 15 music
+pick() { echo "document.querySelector('.mode[data-mode=\"$1\"]').click();"; }
+tour 4-youtube-home 15 "$(pick video)"
+tour 5-watch 20 "$(pick video) setTimeout(() => { location.hash = '#/v/watch?v=dQw4w9WgXcQ'; }, 2500);"
+tour 6-music-home 15 "$(pick music)"
 for _ in $(seq 1 60); do pgrep -f "Resources/app/main.py" >/dev/null || break; sleep 1; done
 
 echo "==> start again: data kept, server reused or restarted"

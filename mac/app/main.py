@@ -22,6 +22,11 @@ for _i, _a in enumerate(sys.argv):
     elif _a.startswith("--data-dir="):
         os.environ["TUNEBOX_DATA"] = _a.split("=", 1)[1]
 
+# tunebox/__init__.py decides afresh which code runs; a restart (or an app opened by the update helper) must not
+# inherit the previous process's choice, which may name a code update that is gone.
+for _k in ("TUNEBOX_HOT_ACTIVE", "TUNEBOX_APP_DIR"):
+    os.environ.pop(_k, None)
+
 _here = os.path.dirname(os.path.abspath(__file__))
 if _here not in sys.path:   # -E -s and the isolated launcher leave the script's folder off sys.path
     sys.path.insert(0, _here)

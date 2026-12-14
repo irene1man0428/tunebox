@@ -94,8 +94,9 @@ def server_env() -> dict:
     # Apps started from the Finder get a bare PATH: add the bundled tools and Homebrew's (ffmpeg, node).
     extra = [str(RESOURCES / "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
     env["PATH"] = os.pathsep.join([*extra, env.get("PATH") or "/usr/bin:/bin:/usr/sbin:/sbin"])
-    env.pop("PYTHONHOME", None)
-    env.pop("PYTHONPATH", None)
+    # An app opened by the update helper inherits the old server's environment: drop what names its code.
+    for k in ("PYTHONHOME", "PYTHONPATH", "TUNEBOX_HOT", "TUNEBOX_HOT_ACTIVE", "TUNEBOX_APP_DIR", "TUNEBOX_WEB"):
+        env.pop(k, None)
     return env
 
 
