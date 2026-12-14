@@ -17,6 +17,10 @@ on:
         description: "Attach the Mac files to that release and update latest.json"
         type: boolean
         default: false
+      dev_code:
+        description: "Build from mac/dev/code.zip of the chosen branch instead of the release's code zip"
+        type: boolean
+        default: false
   push:
     branches: ["claude/**"]
     paths: ["mac/**", ".github/workflows/mac.yml"]
@@ -51,11 +55,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p code
-          if [ "${{ github.event_name }}" = "push" ] && [ -f mac/dev/code.zip ]; then
+          if { [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.dev_code }}" = "true" ]; } && [ -f mac/dev/code.zip ]; then
             # work in progress on a branch: the code it carries (mac/dev, never on main)
             cp mac/dev/code.zip code/code.zip
             SHELL_NO=$(cat mac/dev/shell.txt)
-            TAG=dev
+            TAG=${TAG:-dev}
           else
             if [ -z "$TAG" ]; then TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name); fi
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json -D code
