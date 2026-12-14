@@ -390,6 +390,11 @@ class AppDelegate(NSObject):
             return
         handler(1)   # embedded frames of the page
 
+    def webView_didFinishNavigation_(self, web, nav):
+        script = os.environ.pop("YTE_TEST_JS", "") if self.port else ""   # tests: act on the loaded page
+        if script:
+            web.evaluateJavaScript_completionHandler_(script, None)
+
     def webView_didFailProvisionalNavigation_withError_(self, web, nav, error):
         log.info("page did not load: %s", error.localizedDescription())
         if self.port and not ping(self.port):   # the server went away (update, crash): start again

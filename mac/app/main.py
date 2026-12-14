@@ -73,6 +73,8 @@ def setup_logging(console: bool):
 
 def port_free(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        # as uvicorn binds: a server that just stopped leaves TIME_WAIT connections, which would read as busy here
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", port))
             return True
@@ -114,6 +116,10 @@ def main():
     if args.wait_port:
         deadline = time.time() + 25
         while not port_free(port) and time.time() < deadline:
+            time.sleep(0.3)
+    if not port_free(port) and not ping(port):   # a server that is stopping: give it a moment
+        deadline = time.time() + 6
+        while not port_free(port) and not ping(port) and time.time() < deadline:
             time.sleep(0.3)
     if not port_free(port):
         if ping(port):
