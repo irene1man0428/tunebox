@@ -98,9 +98,26 @@ tour() {   # name, seconds to wait, script run on the page once it loads (as a p
   osascript -e "tell application \"$NAME\" to quit" || true
   for _ in $(seq 1 10); do pgrep -f "$NAME.app/Contents/MacOS/" >/dev/null || break; sleep 1; done
 }
-pick() { echo "document.querySelector('.mode[data-mode=\"$1\"]').click();"; }
+# click a mode on the start screen; the log (window.log, "test script:") shows the page before and after
+pick() {
+  cat <<JS
+const st = () => 'start=' + document.getElementById('start').className + ' html=' + document.documentElement.className + ' hash=' + location.hash + ' ver=' + document.getElementById('start-ver').textContent;
+const before = st();
+document.querySelector('.mode[data-mode="$1"]').click();
+await new Promise((r) => setTimeout(r, 1500));
+let after = st();
+if (!document.documentElement.classList.contains('moded')) {
+  await new Promise((r) => setTimeout(r, 3000));
+  document.querySelector('.mode[data-mode="$1"]').click();
+  await new Promise((r) => setTimeout(r, 1500));
+  after += ' | again: ' + st();
+}
+$2
+return '$1: ' + before + ' -> ' + after;
+JS
+}
 tour 4-youtube-home 15 "$(pick video)"
-tour 5-watch 20 "$(pick video) setTimeout(() => { location.hash = '#/v/watch?v=dQw4w9WgXcQ'; }, 2500);"
+tour 5-watch 20 "$(pick video "location.hash = '#/v/watch?v=dQw4w9WgXcQ';")"
 tour 6-music-home 15 "$(pick music)"
 for _ in $(seq 1 60); do pgrep -f "Resources/app/main.py" >/dev/null || break; sleep 1; done
 

@@ -408,8 +408,12 @@ class AppDelegate(NSObject):
         url = web.URL()
         on_app = bool(self.port and url is not None and str(url.scheme() or "").startswith("http"))
         script = os.environ.pop("YTE_TEST_JS", "") if on_app else ""   # tests: act on the app's page, once
-        if script:
-            web.evaluateJavaScript_completionHandler_(script, None)
+        if script:   # the body of an async function: it may await; what it returns goes to the log
+            def done(result, error):
+                log.info("test script: %s", error.localizedDescription() if error else result)
+            from WebKit import WKContentWorld
+            web.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler_(
+                script, {}, None, WKContentWorld.pageWorld(), done)
 
     def webView_didFailProvisionalNavigation_withError_(self, web, nav, error):
         log.info("page did not load: %s", error.localizedDescription())

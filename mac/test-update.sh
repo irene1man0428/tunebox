@@ -14,6 +14,11 @@ PY="$APP/Contents/Resources/python/bin/python3"
 T="$OUT/test-update"
 FEED="$T/feed"
 mkdir -p "$FEED"
+# Releases before the Mac app (1.6.3 and older) have no Mac updater in their code: nothing to test there.
+if ! grep -q "mac-arm64" "$APP/Contents/Resources/app/tunebox/updater.py"; then
+  echo "::warning::this code has no Mac updater yet (it comes with the release after 1.6.3): update test skipped"
+  exit 0
+fi
 fail() {
   echo "::error::$*"
   for f in "$DATA"/logs/*.log; do echo "::group::$(basename "$f")"; tail -n 80 "$f"; echo "::endgroup::"; done
