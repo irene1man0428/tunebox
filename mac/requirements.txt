@@ -1,0 +1,11 @@
+# Packages of the Mac app's bundled Python (the Windows app: app/requirements.txt on the PC).
+yt-dlp[default]>=2026.11.23
+starlette>=1.0
+uvicorn>=0.30
+mutagen>=1.47
+requests>=2.32
+websockets>=13
+# the app window (window.py): WKWebView through PyObjC
+pyobjc-core>=11
+pyobjc-framework-Cocoa>=11
+pyobjc-framework-WebKit>=11
